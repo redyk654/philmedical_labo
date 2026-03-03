@@ -4,62 +4,63 @@ import { useReactToPrint } from 'react-to-print';
 import { getListingBilans, ListingItem } from '../services/api.tsx';
 import { convertDateShort, formatDate } from '../services/function.tsx';
 import EnteteHopital from '../components/EnteteHdj.tsx';
+import EnteteHdm from '../components/EnteteHdm.tsx';
 
 interface PrintableContentProps {
-    startDate: string;
-    endDate: string;
-    listings: ListingItem[];
-    getTotalExams: () => number;
-  }
-  
-  const PrintableContent: React.FC<PrintableContentProps> = ({
-    startDate,
-    endDate,
-    listings,
-    getTotalExams
-  }) => (
-    <div className="p-8">
-      <EnteteHopital />
-      
-      <div className="mt-8 mb-6 text-center">
-        <h1 className="text-2xl font-bold mb-2">LISTING DU LABORATOIRE</h1>
-        <p className="text-gray-600">
-          Période du {formatDate(new Date(startDate))} au {formatDate(new Date(endDate))}
-        </p>
-      </div>
-  
-      <table className="w-full border-collapse border border-gray-300">
-        <thead>
-          <tr className="bg-gray-100">
-            <th className="border border-gray-300 px-4 py-2 text-left">Examen</th>
-            <th className="border border-gray-300 px-4 py-2 text-left">Nombre Total</th>
-            <th className="border border-gray-300 px-4 py-2 text-left">Premier Examen</th>
-            <th className="border border-gray-300 px-4 py-2 text-left">Dernier Examen</th>
-          </tr>
-        </thead>
-        <tbody>
-          {listings.map((item, index) => (
-            <tr key={index}>
-              <td className="border border-gray-300 px-4 py-2">{item.exam}</td>
-              <td className="border border-gray-300 px-4 py-2">{item.total_exams}</td>
-              <td className="border border-gray-300 px-4 py-2">{convertDateShort(item.first_exam_date)}</td>
-              <td className="border border-gray-300 px-4 py-2">{convertDateShort(item.last_exam_date)}</td>
-            </tr>
-          ))}
-          <tr className="bg-gray-100 font-bold">
-            <td className="border border-gray-300 px-4 py-2">TOTAL</td>
-            <td className="border border-gray-300 px-4 py-2">{getTotalExams()}</td>
-            <td className="border border-gray-300 px-4 py-2" colSpan={2}></td>
-          </tr>
-        </tbody>
-      </table>
-  
-      <div className="mt-8 text-right text-sm text-gray-600">
-        Imprimé le {formatDate(new Date())}
-      </div>
+  startDate: string;
+  endDate: string;
+  listings: ListingItem[];
+  getTotalExams: () => number;
+}
+
+const PrintableContent: React.FC<PrintableContentProps> = ({
+  startDate,
+  endDate,
+  listings,
+  getTotalExams
+}) => (
+  <div className="p-8">
+    <EnteteHdm />
+
+    <div className="mt-8 mb-6 text-center">
+      <h1 className="text-2xl font-bold mb-2">LISTING DU LABORATOIRE</h1>
+      <p className="text-gray-600">
+        Période du {formatDate(new Date(startDate))} au {formatDate(new Date(endDate))}
+      </p>
     </div>
-  );
-  
+
+    <table className="w-full border-collapse border border-gray-300">
+      <thead>
+        <tr className="bg-gray-100">
+          <th className="border border-gray-300 px-4 py-2 text-left">Examen</th>
+          <th className="border border-gray-300 px-4 py-2 text-left">Nombre Total</th>
+          <th className="border border-gray-300 px-4 py-2 text-left">Premier Examen</th>
+          <th className="border border-gray-300 px-4 py-2 text-left">Dernier Examen</th>
+        </tr>
+      </thead>
+      <tbody>
+        {listings.map((item, index) => (
+          <tr key={index}>
+            <td className="border border-gray-300 px-4 py-2">{item.exam}</td>
+            <td className="border border-gray-300 px-4 py-2">{item.total_exams}</td>
+            <td className="border border-gray-300 px-4 py-2">{convertDateShort(item.first_exam_date)}</td>
+            <td className="border border-gray-300 px-4 py-2">{convertDateShort(item.last_exam_date)}</td>
+          </tr>
+        ))}
+        <tr className="bg-gray-100 font-bold">
+          <td className="border border-gray-300 px-4 py-2">TOTAL</td>
+          <td className="border border-gray-300 px-4 py-2">{getTotalExams()}</td>
+          <td className="border border-gray-300 px-4 py-2" colSpan={2}></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div className="mt-8 text-right text-sm text-gray-600">
+      Imprimé le {formatDate(new Date())}
+    </div>
+  </div>
+);
+
 
 const ListingPage: React.FC = () => {
   const [startDate, setStartDate] = useState('');
@@ -78,7 +79,7 @@ const ListingPage: React.FC = () => {
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!startDate || !endDate) {
       setError('Veuillez sélectionner les dates de début et de fin');
       return;
@@ -218,20 +219,20 @@ const ListingPage: React.FC = () => {
             </div>
           </div>
         )}
-        </div>
+      </div>
 
 
-        {/* Hidden printable content */}
-        <div className="hidden">
-            <div ref={printRef}>
-            <PrintableContent
-                startDate={startDate}
-                endDate={endDate}
-                listings={listings}
-                getTotalExams={getTotalExams}
-            />
-            </div>
+      {/* Hidden printable content */}
+      <div className="hidden">
+        <div ref={printRef}>
+          <PrintableContent
+            startDate={startDate}
+            endDate={endDate}
+            listings={listings}
+            getTotalExams={getTotalExams}
+          />
         </div>
+      </div>
     </div>
   );
 };

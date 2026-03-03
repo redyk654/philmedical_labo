@@ -101,12 +101,12 @@ const NewBilanModal: React.FC<NewBilanModalProps> = ({ isOpen, onClose, patientN
       }
 
       // Check if invoice exists
-      const invoiceExists = await checkInvoice(numFacture, patientCode);
-      
-      if (!invoiceExists) {
-        setError("Numéro de facture incorrect");
-        return;
-      }
+      // const invoiceExists = await checkInvoice(numFacture, patientCode);
+
+      // if (!invoiceExists) {
+      //   setError("Numéro de facture incorrect");
+      //   return;
+      // }
 
       // Check if bilan already exists
       // const bilanExists = await checkBilanExists(numFacture);
@@ -127,7 +127,7 @@ const NewBilanModal: React.FC<NewBilanModalProps> = ({ isOpen, onClose, patientN
         resultat: examens.filter(exam => exam.designation === examen)[0].contenu
       };
       // console.log(JSON.stringify(data));
-      
+
       const bilan = await createBilan(data);
       console.log(bilan);
 

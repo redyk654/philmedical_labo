@@ -5,6 +5,7 @@ import { useReactToPrint } from 'react-to-print';
 import { getBilanDetails, updateExaminationResult, BilanDetails } from '../services/api.tsx';
 import { afficherAge, afficherSexe, formatDate } from '../services/function.tsx';
 import EnteteHopital from './EnteteHdj.tsx';
+import EnteteHdm from './EnteteHdm.tsx';
 
 interface BilanDetailsModalProps {
   isOpen: boolean;
@@ -30,7 +31,7 @@ const BilanDetailsModal: React.FC<BilanDetailsModalProps> = ({
   const [resultFetched, setResultFetched] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
+
   const printRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -45,7 +46,7 @@ const BilanDetailsModal: React.FC<BilanDetailsModalProps> = ({
       const details = await getBilanDetails(bilanId);
       setBilanDetails(details);
       setResultFetched(details?.resultat)
-      
+
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Une erreur est survenue');
@@ -188,7 +189,7 @@ const BilanDetailsModal: React.FC<BilanDetailsModalProps> = ({
                 <div ref={printRef} className="p-6 bg-white">
                   {/* Lab header */}
                   <div className="border-b-2 border-gray-800 pb-4 mb-2">
-                    <EnteteHopital />
+                    <EnteteHdm />
                   </div>
 
                   <h2 className="text-xl font-bold text-gray-900 mb-2 text-center">RÉSULTATS D'ANALYSES</h2>
