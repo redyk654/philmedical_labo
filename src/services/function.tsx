@@ -32,9 +32,9 @@ export function extraireCode(designation: string): string {
     const codes = ['RX ', 'LAB ', 'MA ', 'MED ', 'CHR ', 'CO ', 'UPEC ', 'SP ', 'CA '];
 
     codes.forEach(item => {
-        if(designation.indexOf(item) === 0) {
-            designation_extrait =  designation.slice(item.length);
-        } else if (designation.toUpperCase().indexOf('ECHO') === 0)  {
+        if (designation.indexOf(item) === 0) {
+            designation_extrait = designation.slice(item.length);
+        } else if (designation.toUpperCase().indexOf('ECHO') === 0) {
             designation_extrait = designation;
         }
     });

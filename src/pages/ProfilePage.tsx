@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getPatientByCode, getPatientBilansByCode, Patient, Bilan, getExaminationCategories, CategorieExamen } from '../services/api.tsx';
+import { getPatientLabCode, getPatientByCode, getPatientBilansByCode, Patient, Bilan, getExaminationCategories, CategorieExamen } from '../services/api.tsx';
 import NewBilanModal from '../components/NewBilanModal.tsx';
 import BilanDetailsModal from '../components/BilanDetailsModal.tsx';
 import { afficherAge, afficherSexe, convertDateLong, convertDateShort } from '../services/function.tsx';
@@ -14,11 +14,65 @@ const ProfilePage: React.FC = () => {
   const [isNewBilanModalOpen, setIsNewBilanModalOpen] = useState(false);
   const [selectedBilan, setSelectedBilan] = useState<number | null>(null);
   const [categories, setCategories] = useState<CategorieExamen[]>([]);
+  const [codeLabo, setCodeLabo] = useState<string | null>(null);
+
+  // Filtres de date partagés
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+
+  useEffect(() => {
+    // Initialiser les dates depuis le localStorage (partagé avec Listing)
+    const storedStart = localStorage.getItem('labo_filter_startDate');
+    const storedEnd = localStorage.getItem('labo_filter_endDate');
+
+    if (storedStart && storedEnd) {
+      setStartDate(storedStart);
+      setEndDate(storedEnd);
+    } else {
+      const today = new Date();
+      const todayStr = today.toISOString().split('T')[0];
+      setStartDate(`${todayStr}T00:00`);
+      setEndDate(`${todayStr}T23:59`);
+    }
+  }, []);
+
+  const handleDateChange = (type: 'start' | 'end', value: string) => {
+    if (type === 'start') {
+      setStartDate(value);
+      localStorage.setItem('labo_filter_startDate', value);
+    } else {
+      setEndDate(value);
+      localStorage.setItem('labo_filter_endDate', value);
+    }
+  };
+
+  // Filtrage local des bilans récupérés du serveur
+  const filteredBilans = bilans.filter(bilan => {
+    if (!startDate || !endDate) return true;
+    const bilanDate = new Date(bilan.save_at);
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    return bilanDate >= start && bilanDate <= end;
+  });
+
+  const formatCategoryNames = (categorie_id_json: string | null | undefined) => {
+    if (!categorie_id_json) return '-';
+    try {
+      const ids = JSON.parse(categorie_id_json);
+      if (Array.isArray(ids)) {
+        return ids.map((id: any) => categories.find(c => c.id.toString() === id.toString())?.designation || '').filter((d: string) => d).join(', ') || '-';
+      }
+    } catch (e) {
+      // fallback for old int values
+      return categories.find(c => c.id.toString() === categorie_id_json.toString())?.designation || '-';
+    }
+    return '-';
+  };
 
 
   const fetchPatientData = async () => {
     const patientCode = localStorage.getItem('selectedPatientCode');
-    
+
     if (!patientCode) {
       navigate('/');
       return;
@@ -27,12 +81,15 @@ const ProfilePage: React.FC = () => {
     try {
       const patientData = await getPatientByCode(patientCode);
       setPatient(patientData);
-      
+
       const bilansData = await getPatientBilansByCode(patientCode);
       setBilans(bilansData);
 
       const data3 = await getExaminationCategories();
       setCategories(data3);
+
+      const labCodeData = await getPatientLabCode(patientCode);
+      setCodeLabo(labCodeData);
     } catch (err) {
       console.error(err);
       setError('Erreur lors du chargement des données du patient');
@@ -135,6 +192,10 @@ const ProfilePage: React.FC = () => {
               <div className="mt-1 text-gray-900">{patient.code}</div>
             </div>
             <div>
+              <label className="block text-sm font-medium text-gray-500">Code Labo</label>
+              <div className="mt-1 text-[#464E77] font-semibold">{codeLabo || 'Généré au premier bilan'}</div>
+            </div>
+            <div>
               <label className="block text-sm font-medium text-gray-500">Telephone</label>
               <div className="mt-1 text-gray-900">{patient.telephone}</div>
             </div>
@@ -151,7 +212,29 @@ const ProfilePage: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-lg shadow-md p-6">
-        <h2 className="text-xl font-semibold text-gray-900 mb-6">Historique Des Bilans</h2>
+        <div className="flex flex-col md:flex-row justify-between md:items-center mb-6 gap-4">
+          <h2 className="text-xl font-semibold text-gray-900">Historique Des Bilans</h2>
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2">
+              <label className="text-sm font-medium text-gray-700">Du</label>
+              <input
+                type="datetime-local"
+                value={startDate}
+                onChange={(e) => handleDateChange('start', e.target.value)}
+                className="px-3 py-1.5 border border-gray-300 rounded-md focus:ring-[#464E77] focus:border-[#464E77] text-sm"
+              />
+            </div>
+            <div className="flex items-center space-x-2">
+              <label className="text-sm font-medium text-gray-700">Au</label>
+              <input
+                type="datetime-local"
+                value={endDate}
+                onChange={(e) => handleDateChange('end', e.target.value)}
+                className="px-3 py-1.5 border border-gray-300 rounded-md focus:ring-[#464E77] focus:border-[#464E77] text-sm"
+              />
+            </div>
+          </div>
+        </div>
         <div className="overflow-x-auto overflow-y-auto max-h-[50vh]">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
@@ -174,9 +257,9 @@ const ProfilePage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {bilans.map((bilan) => (
-                <tr 
-                  key={bilan.id} 
+              {filteredBilans.map((bilan) => (
+                <tr
+                  key={bilan.id}
                   className="hover:bg-gray-50 cursor-pointer"
                   onClick={() => setSelectedBilan(bilan.id)}
                 >
@@ -184,7 +267,7 @@ const ProfilePage: React.FC = () => {
                     {bilan.id}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    {categories.filter(categorie => categorie.id.toString() === bilan.categorie_id.toString())[0]?.designation}
+                    {formatCategoryNames(bilan.categorie_id)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     {convertDateShort(bilan.save_at)}
@@ -207,10 +290,10 @@ const ProfilePage: React.FC = () => {
                   </td>
                 </tr>
               ))}
-              {bilans.length === 0 && (
+              {filteredBilans.length === 0 && (
                 <tr>
                   <td colSpan={4} className="px-6 py-4 text-center text-gray-500">
-                    Aucun bilan trouvé
+                    Aucun bilan trouvé pour cette période.
                   </td>
                 </tr>
               )}

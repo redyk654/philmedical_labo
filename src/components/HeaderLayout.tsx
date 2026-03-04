@@ -28,52 +28,47 @@ const HeaderLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 LABORATOIRE
               </Link>
             </div>
-            
+
             <div className="flex items-center space-x-4">
               <Link
                 to="/"
-                className={`px-3 py-2 rounded-md flex items-center space-x-2 ${
-                  location.pathname === '/' ? 'bg-[#55AF7F]' : 'hover:bg-[#363c5d]'
-                }`}
+                className={`px-3 py-2 rounded-md flex items-center space-x-2 ${location.pathname === '/' ? 'bg-[#55AF7F]' : 'hover:bg-[#363c5d]'
+                  }`}
               >
                 <Home className="w-5 h-5" />
                 <span>Accueil</span>
               </Link>
               <Link
                 to="/profile"
-                className={`px-3 py-2 rounded-md flex items-center space-x-2 ${
-                  location.pathname === '/profile' ? 'bg-[#55AF7F]' : 'hover:bg-[#363c5d]'
-                }`}
+                className={`px-3 py-2 rounded-md flex items-center space-x-2 ${location.pathname === '/profile' ? 'bg-[#55AF7F]' : 'hover:bg-[#363c5d]'
+                  }`}
               >
                 <UserCircle2 className="w-5 h-5" />
                 <span>Profil</span>
               </Link>
               <Link
                 to="/edit-profile"
-                className={`px-3 py-2 rounded-md flex items-center space-x-2 ${
-                  location.pathname === '/edit-profile' ? 'bg-[#55AF7F]' : 'hover:bg-[#363c5d]'
-                }`}
+                className={`px-3 py-2 rounded-md flex items-center space-x-2 ${location.pathname === '/edit-profile' ? 'bg-[#55AF7F]' : 'hover:bg-[#363c5d]'
+                  }`}
               >
                 <Settings className="w-5 h-5" />
                 <span>Editer profil</span>
               </Link>
               <Link
                 to="/listing-bilan"
-                className={`px-3 py-2 rounded-md flex items-center space-x-2 ${
-                  location.pathname === '/listing-bilan' ? 'bg-[#55AF7F]' : 'hover:bg-[#363c5d]'
-                }`}
+                className={`px-3 py-2 rounded-md flex items-center space-x-2 ${location.pathname === '/listing-bilan' ? 'bg-[#55AF7F]' : 'hover:bg-[#363c5d]'
+                  }`}
               >
                 <FileSpreadsheet className="w-5 h-5" />
                 <span>Listing des bilans</span>
               </Link>
               <Link
-                to="/examinations"
-                className={`px-3 py-2 rounded-md flex items-center space-x-2 ${
-                  location.pathname === '/examinations' ? 'bg-[#55AF7F]' : 'hover:bg-[#363c5d]'
-                }`}
+                to="/referentials"
+                className={`px-3 py-2 rounded-md flex items-center space-x-2 ${location.pathname === '/referentials' ? 'bg-[#55AF7F]' : 'hover:bg-[#363c5d]'
+                  }`}
               >
-                <FileText className="w-5 h-5" />
-                <span>Gestion Examens</span>
+                <Cog className="w-5 h-5" />
+                <span>Référentiels Labo</span>
               </Link>
               {/* <Link
                 to="/examination-references"

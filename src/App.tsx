@@ -10,6 +10,7 @@ import ConfigurationsPage from './pages/ConfigurationsPage.tsx';
 import ExaminationReferencesPage from './pages/ExaminationReferencesPage.tsx';
 import ListingPage from './pages/ListingPage.tsx';
 import ManageExaminations from './pages/ManageExaminations.tsx';
+import ManageReferentialsPage from './pages/ManageReferentialsPage.tsx';
 
 const PrivateRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return isAuthenticated() ? <>{children}</> : <Navigate to="/login" />;
@@ -24,7 +25,7 @@ function App() {
             <LoginPage />
           </HeaderLayout>
         } />
-        
+
         <Route path="/" element={
           <PrivateRoute>
             <HeaderLayout>
@@ -32,7 +33,7 @@ function App() {
             </HeaderLayout>
           </PrivateRoute>
         } />
-        
+
         <Route path="/profile" element={
           <PrivateRoute>
             <HeaderLayout>
@@ -40,7 +41,7 @@ function App() {
             </HeaderLayout>
           </PrivateRoute>
         } />
-        
+
         <Route path="/edit-profile" element={
           <PrivateRoute>
             <HeaderLayout>
@@ -71,10 +72,17 @@ function App() {
             </HeaderLayout>
           </PrivateRoute>
         } />
-                <Route path="/examinations" element={
+        <Route path="/examinations" element={
           <PrivateRoute>
             <HeaderLayout>
               <ManageExaminations />
+            </HeaderLayout>
+          </PrivateRoute>
+        } />
+        <Route path="/referentials" element={
+          <PrivateRoute>
+            <HeaderLayout>
+              <ManageReferentialsPage />
             </HeaderLayout>
           </PrivateRoute>
         } />

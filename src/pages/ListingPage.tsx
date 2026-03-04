@@ -1,57 +1,67 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { AlertCircle, Printer } from 'lucide-react';
 import { useReactToPrint } from 'react-to-print';
 import { getListingBilans, ListingItem } from '../services/api.tsx';
-import { convertDateShort, formatDate } from '../services/function.tsx';
-import EnteteHopital from '../components/EnteteHdj.tsx';
+import { convertDateLong, formatDate, extraireCode } from '../services/function.tsx';
 import EnteteHdm from '../components/EnteteHdm.tsx';
 
 interface PrintableContentProps {
   startDate: string;
   endDate: string;
   listings: ListingItem[];
-  getTotalExams: () => number;
+  getTotalPatients: () => number;
 }
 
 const PrintableContent: React.FC<PrintableContentProps> = ({
   startDate,
   endDate,
   listings,
-  getTotalExams
+  getTotalPatients
 }) => (
   <div className="p-8">
     <EnteteHdm />
 
     <div className="mt-8 mb-6 text-center">
-      <h1 className="text-2xl font-bold mb-2">LISTING DU LABORATOIRE</h1>
+      <h1 className="text-2xl font-bold mb-2">JOURNAL DES BILANS DU LABORATOIRE</h1>
       <p className="text-gray-600">
         Période du {formatDate(new Date(startDate))} au {formatDate(new Date(endDate))}
       </p>
     </div>
 
-    <table className="w-full border-collapse border border-gray-300">
+    <table className="w-full border-collapse border border-gray-300 text-sm">
       <thead>
         <tr className="bg-gray-100">
-          <th className="border border-gray-300 px-4 py-2 text-left">Examen</th>
-          <th className="border border-gray-300 px-4 py-2 text-left">Nombre Total</th>
-          <th className="border border-gray-300 px-4 py-2 text-left">Premier Examen</th>
-          <th className="border border-gray-300 px-4 py-2 text-left">Dernier Examen</th>
+          <th className="border border-gray-300 px-4 py-2 text-left w-1/6">Date & Heure</th>
+          <th className="border border-gray-300 px-4 py-2 text-left w-1/4">Patient & Numéros</th>
+          <th className="border border-gray-300 px-4 py-2 text-left w-1/4">Examens Facturés</th>
+          <th className="border border-gray-300 px-4 py-2 text-left w-1/3">Examens Techniques</th>
         </tr>
       </thead>
       <tbody>
         {listings.map((item, index) => (
           <tr key={index}>
-            <td className="border border-gray-300 px-4 py-2">{item.exam}</td>
-            <td className="border border-gray-300 px-4 py-2">{item.total_exams}</td>
-            <td className="border border-gray-300 px-4 py-2">{convertDateShort(item.first_exam_date)}</td>
-            <td className="border border-gray-300 px-4 py-2">{convertDateShort(item.last_exam_date)}</td>
+            <td className="border border-gray-300 px-4 py-2 align-top">{convertDateLong(item.date_save)}</td>
+            <td className="border border-gray-300 px-4 py-2 align-top">
+              <span className="font-bold">{item.patient_nom}</span> ({item.patient_code})<br />
+              <span className="text-gray-600 text-xs">Facture N°: {item.num_facture}</span><br />
+              <span className="text-gray-600 text-xs">Code labo: {item.code_labo}</span><br />
+              {item.prescripteur && <span className="text-gray-500 italic text-xs">Prescr: {item.prescripteur}</span>}
+            </td>
+            <td className="border border-gray-300 px-4 py-2 align-top text-gray-800">
+              {item.examens_factures || '-'}
+            </td>
+            <td className="border border-gray-300 px-4 py-2 align-top font-medium">
+              {item.examens_techniques || '-'}
+            </td>
           </tr>
         ))}
-        <tr className="bg-gray-100 font-bold">
-          <td className="border border-gray-300 px-4 py-2">TOTAL</td>
-          <td className="border border-gray-300 px-4 py-2">{getTotalExams()}</td>
-          <td className="border border-gray-300 px-4 py-2" colSpan={2}></td>
-        </tr>
+        {listings.length > 0 && (
+          <tr className="bg-gray-100 font-bold border-t-2 border-gray-400">
+            <td className="border border-gray-300 px-4 py-3" colSpan={4}>
+              RÉCAPITULATIF : {listings.length} Bilans réalisés sur {getTotalPatients()} patient(s) unique(s).
+            </td>
+          </tr>
+        )}
       </tbody>
     </table>
 
@@ -71,9 +81,26 @@ const ListingPage: React.FC = () => {
 
   const printRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    // Initialiser les dates depuis le localStorage (partagé avec Profil)
+    const storedStart = localStorage.getItem('labo_filter_startDate');
+    const storedEnd = localStorage.getItem('labo_filter_endDate');
+
+    // Par défaut, sélectionner la date du jour de 00:00 à 23:59 si rien n'existe
+    if (storedStart && storedEnd) {
+      setStartDate(storedStart);
+      setEndDate(storedEnd);
+    } else {
+      const today = new Date();
+      const todayStr = today.toISOString().split('T')[0];
+      setStartDate(`${todayStr}T00:00`);
+      setEndDate(`${todayStr}T23:59`);
+    }
+  }, []);
+
   const handlePrint = useReactToPrint({
     contentRef: printRef,
-    documentTitle: `Listing_${startDate}_${endDate}`,
+    documentTitle: `Journal_Bilans_Labo`,
   });
 
 
@@ -90,11 +117,20 @@ const ListingPage: React.FC = () => {
       return;
     }
 
+    // Sauvegarde en localStorage
+    localStorage.setItem('labo_filter_startDate', startDate);
+    localStorage.setItem('labo_filter_endDate', endDate);
+
     setIsLoading(true);
     setError(null);
 
     try {
-      const data = await getListingBilans(startDate, endDate);
+      // Re-formater légèrement pour s'assurer que ça passe côté backend si besoin (YYYY-MM-DD HH:mm)
+      // Les inputs datetime-local renvoient YYYY-MM-DDTHH:mm, on remplace le T par un espace pour MySQL
+      const formattedStart = startDate.replace('T', ' ') + ':00';
+      const formattedEnd = endDate.replace('T', ' ') + ':59';
+
+      const data = await getListingBilans(formattedStart, formattedEnd);
       setListings(data);
     } catch (err) {
       setError('Erreur lors de la récupération des données');
@@ -103,13 +139,14 @@ const ListingPage: React.FC = () => {
     }
   };
 
-  const getTotalExams = () => {
-    return listings.reduce((total, item) => total + item.total_exams, 0);
+  const getTotalPatients = () => {
+    const uniquePatients = new Set(listings.map(item => item.patient_code));
+    return uniquePatients.size;
   };
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-gray-900">LISTING DU LABORATOIRE</h1>
+      <h1 className="text-3xl font-bold text-gray-900">JOURNAL DES BILANS DU LABORATOIRE</h1>
 
       {listings.length > 0 && (
         <button
@@ -117,19 +154,20 @@ const ListingPage: React.FC = () => {
           className="inline-flex items-center px-4 py-2 bg-[#464E77] text-white rounded-md hover:bg-[#363c5d]"
         >
           <Printer className="w-5 h-5 mr-2" />
-          Imprimer
+          Imprimer le Journal
         </button>
       )}
+
       {/* Search form */}
       <div className="bg-white rounded-lg shadow-md p-6">
         <form onSubmit={handleSearch} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label htmlFor="startDate" className="block text-sm font-medium text-gray-700 mb-1">
-                Date de début
+                Date et heure de début
               </label>
               <input
-                type="date"
+                type="datetime-local"
                 id="startDate"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
@@ -138,10 +176,10 @@ const ListingPage: React.FC = () => {
             </div>
             <div>
               <label htmlFor="endDate" className="block text-sm font-medium text-gray-700 mb-1">
-                Date de fin
+                Date et heure de fin
               </label>
               <input
-                type="date"
+                type="datetime-local"
                 id="endDate"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
@@ -156,7 +194,7 @@ const ListingPage: React.FC = () => {
               disabled={isLoading}
               className="px-6 py-2 bg-[#464E77] text-white rounded-md hover:bg-[#363c5d] disabled:opacity-50"
             >
-              {isLoading ? 'Chargement...' : 'Rechercher'}
+              {isLoading ? 'Chargement...' : 'Rechercher les bilans'}
             </button>
           </div>
         </form>
@@ -170,57 +208,59 @@ const ListingPage: React.FC = () => {
 
         {listings.length > 0 && (
           <div className="mt-6">
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
+            <div className="mb-4 bg-blue-50 text-blue-800 px-4 py-3 rounded-md flex justify-between items-center font-medium shadow-sm">
+              <span>Nombre total de bilans : <span className="font-bold text-lg">{listings.length}</span></span>
+              <span>Nombre de patients reçus : <span className="font-bold text-lg">{getTotalPatients()}</span></span>
+            </div>
+            <div className="overflow-x-auto rounded-lg shadow ring-1 ring-black ring-opacity-5">
+              <table className="min-w-full divide-y divide-gray-300">
+                <thead className="bg-[#464E77] text-white">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Examen
+                    <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider">
+                      Date & Heure
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Nombre Total
+                    <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider">
+                      Patient
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Premier Examen
+                    <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider">
+                      Examens Facturés
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Dernier Examen
+                    <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider">
+                      Détail Technique
                     </th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
                   {listings.map((item, index) => (
-                    <tr key={index} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        {item.exam}
+                    <tr key={index} className="hover:bg-blue-50 transition-colors">
+                      <td className="px-5 py-4 whitespace-nowrap text-sm text-gray-900 border-r border-gray-100 align-top">
+                        {convertDateLong(item.date_save)}
+                        <br /><span className="text-xs text-gray-500">ID Bilan: {item.bilan_id}</span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        {item.total_exams}
+                      <td className="px-5 py-4 whitespace-nowrap border-r border-gray-100 align-top">
+                        <div className="text-sm font-bold text-gray-900">{item.patient_nom}</div>
+                        <div className="text-xs text-gray-500 mb-1">{item.patient_code}</div>
+                        <div className="text-xs text-gray-600"><span className="font-medium text-gray-800">Facture N°:</span> {item.num_facture}</div>
+                        <div className="text-xs text-gray-600"><span className="font-medium text-gray-800">Code labo:</span> {item.code_labo}</div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        {convertDateShort(item.first_exam_date)}
+                      <td className="px-5 py-4 text-sm text-gray-800 whitespace-pre-line border-r border-gray-100 align-top">
+                        {item.examens_factures ? item.examens_factures.split(', ').map((ex, i) => (
+                          <div key={i} className="mb-px">• {extraireCode(ex)}</div>
+                        )) : '-'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        {convertDateShort(item.last_exam_date)}
+                      <td className="px-5 py-4 text-sm font-medium text-gray-900 whitespace-pre-line align-top">
+                        {item.examens_techniques ? item.examens_techniques.split(', ').map((ex, i) => (
+                          <div key={i} className="mb-px">- {ex}</div>
+                        )) : '-'}
                       </td>
                     </tr>
                   ))}
-                  <tr className="bg-gray-50 font-semibold">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      TOTAL
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {getTotalExams()}
-                    </td>
-                    <td colSpan={2}></td>
-                  </tr>
                 </tbody>
               </table>
             </div>
           </div>
         )}
       </div>
-
 
       {/* Hidden printable content */}
       <div className="hidden">
@@ -229,7 +269,7 @@ const ListingPage: React.FC = () => {
             startDate={startDate}
             endDate={endDate}
             listings={listings}
-            getTotalExams={getTotalExams}
+            getTotalPatients={getTotalPatients}
           />
         </div>
       </div>
